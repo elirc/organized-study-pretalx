@@ -35,7 +35,7 @@ Then invoke the same logic as a Celery task. Run both. Compare the output.
    - Valid token for the correct event → 200
    - Valid token but for a different event → 403
 
-3. Read [src/pretalx/api/permissions.py:28-72](src/pretalx/api/permissions.py#L28-L72). Match each curl result to a specific line in `_has_permission`.
+3. Read [src/pretalx/api/permissions.py:28-72](../../src/pretalx/api/permissions.py#L28-L72). Match each curl result to a specific line in `_has_permission`.
 
 **Rubric:**
 - All four curl results explained with line-level citations
@@ -51,13 +51,13 @@ Then invoke the same logic as a Celery task. Run both. Compare the output.
 In the Django shell:
 1. Call `Submission.objects.count()` with no scope active. Observe whether it works or raises.
 2. Call it inside `scope(event=some_event)`. Observe the count.
-3. Call `Submission.all_objects.count()`. Compare to step 2.
+3. Call `Submission.all_objects.count()` inside the same scope. Compare to step 2 — the difference should equal that event's DRAFT count (see `submission.py:55-61, 209-210`).
 
 Then find a place in the codebase that uses `scopes_disabled()`. Explain why that specific code needs it and why the same pattern would be wrong in a view.
 
 **Rubric:**
 - Correct behavior observed for all three cases
-- Can explain the difference between `objects` and `all_objects`
+- Can explain the difference between `objects` and `all_objects` (draft visibility, *not* tenant scope — both are `ScopedManager`s)
 - Explains the middleware's use of `scopes_disabled()` without treating it as a pattern to copy
 
 ---
@@ -90,7 +90,7 @@ Count the queries. Identify any N+1 patterns. Trace the N+1 through the code to 
 
 **Goal:** Understand when `transaction.on_commit` fires vs when it doesn't.
 
-Read [src/pretalx/schedule/domain/release.py](src/pretalx/schedule/domain/release.py). Find any `transaction.on_commit()` calls (there may be none directly — look for Celery task enqueues after the atomic block).
+Read [src/pretalx/schedule/domain/release.py](../../src/pretalx/schedule/domain/release.py). Find any `transaction.on_commit()` calls (there may be none directly — look for Celery task enqueues after the atomic block).
 
 Then answer:
 1. If `bulk_create` raises an `IntegrityError` inside the `transaction.atomic()` block, does any Celery task get enqueued? Why?
@@ -109,7 +109,7 @@ These questions have different answers. Be precise about the boundary between tr
 
 **Goal:** Read and extend the `rules` predicate system.
 
-1. Find `orga_can_view_submissions` in [src/pretalx/submission/rules.py:47](src/pretalx/submission/rules.py#L47). Write it out in English: exactly which users can view submissions?
+1. Find `orga_can_view_submissions` in [src/pretalx/submission/rules.py:47](../../src/pretalx/submission/rules.py#L47). Write it out in English: exactly which users can view submissions?
 
 2. Write a new predicate `reviewer_has_voted` that is true if the user has already submitted a review for the given submission. (Do not add it to the codebase; write it as a code sketch and explain what ORM query it would run.)
 
@@ -131,14 +131,16 @@ Setup: two events (A and B) with submissions. Create an API token scoped to even
 Attempt to access event B's submissions via:
 1. The API: `GET /api/events/event-b/submissions/`
 2. The Django shell (bypassing auth): `Submission.objects.get(pk=<a B submission pk>)` inside `scope(event=event_a)`
-3. The Django shell (bypassing scope): `Submission.all_objects.get(pk=<a B submission pk>)`
+3. The Django shell with the other manager: `Submission.all_objects.get(pk=<a B submission pk>)` inside `scope(event=event_a)`
+4. The Django shell with the scope switched off: `with scopes_disabled(): Submission.objects.get(pk=<a B submission pk>)`
 
 For each attempt, explain what happens and which defense stops it (or doesn't).
 
 **Rubric:**
 - API attempt returns 403; line in `ApiPermission` cited
 - Scoped shell attempt raises `DoesNotExist`; explains why
-- `all_objects` shell attempt succeeds; explains what this means for code that uses `all_objects`
+- `all_objects` attempt *also* raises `DoesNotExist` — it is a `ScopedManager` too (`submission.py:210`); it only adds drafts
+- `scopes_disabled()` attempt succeeds; explains why `scopes_disabled()` (not `all_objects`) is the thing to grep for in review
 
 ---
 
@@ -151,7 +153,7 @@ Make a `POST /api/events/{event}/submissions/` request with a valid token but mi
 1. What HTTP status code is returned?
 2. What is the structure of the JSON error response?
 3. Which DRF exception is raised internally?
-4. Read [src/pretalx/api/views/mixins.py](src/pretalx/api/views/mixins.py). Is `perform_create` called? Is `log_action` called?
+4. Read [src/pretalx/api/views/mixins.py](../../src/pretalx/api/views/mixins.py). Is `perform_create` called? Is `log_action` called?
 
 **Rubric:**
 - Status 400 observed with field-level errors

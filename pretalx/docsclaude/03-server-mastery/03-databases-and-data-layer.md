@@ -155,7 +155,7 @@ class SubmissionQuerySet(models.QuerySet):
 
 2. Find a model that has `db_index=True` on a field. Verify the index exists in the database by connecting with `psql` and running `\d+ submission_submission`.
 
-3. Read [src/pretalx/schedule/domain/release.py:48-75](src/pretalx/schedule/domain/release.py#L48-L75). Identify every SQL operation inside the `transaction.atomic()`. What happens to the WIP schedule if `bulk_create` raises an `IntegrityError`?
+3. Read [src/pretalx/schedule/domain/release.py:48-75](../../src/pretalx/schedule/domain/release.py#L48-L75). Identify every SQL operation inside the `transaction.atomic()`. What happens to the WIP schedule if `bulk_create` raises an `IntegrityError`?
 
 4. Find a place in pretalx where `update_fields` is used. What columns are explicitly listed? Why are not all fields updated?
 

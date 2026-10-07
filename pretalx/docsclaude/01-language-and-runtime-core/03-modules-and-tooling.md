@@ -20,7 +20,7 @@ Module-level code runs exactly once, on first import. This is why mutable module
 
 ## Pretalx's Import Constraint: Banned Module-Level Imports
 
-Pretalx enforces a strict rule in [pyproject.toml:254-268](pyproject.toml#L254-L268):
+Pretalx enforces a strict rule in [pyproject.toml:254-268](../../pyproject.toml#L254-L268):
 
 ```toml
 [tool.ruff.lint.flake8-tidy-imports]
@@ -58,7 +58,7 @@ The `# noqa: PLC0415` suppresses ruff's warning about imports not being at the t
 
 ## `pyproject.toml`: Reading It Like a Senior
 
-[pyproject.toml](pyproject.toml) contains the project's dependency graph, tool configuration, and build system declaration. Key sections:
+[pyproject.toml](../../pyproject.toml) contains the project's dependency graph, tool configuration, and build system declaration. Key sections:
 
 **Runtime dependencies** (`[project].dependencies`): These are pinned with `~=` (compatible release) constraints. `Django[argon2]~=6.0.0` means any 6.0.x that is ≥ 6.0.0 but < 6.1.0. The `[argon2]` extra installs `argon2-cffi`, which is Django's preferred password hasher.
 
@@ -163,7 +163,7 @@ When you add a new model, you add it to its file AND add an import to `__init__.
 
 ## Configuration System
 
-Pretalx reads configuration from a `.cfg` file (INI format) and environment variables. The config mapping lives in [src/pretalx/common/settings/config.py](src/pretalx/common/settings/config.py):
+Pretalx reads configuration from a `.cfg` file (INI format) and environment variables. The config mapping lives in [src/pretalx/common/settings/config.py](../../src/pretalx/common/settings/config.py):
 
 ```python
 # from src/pretalx/common/settings/config.py:9-21
@@ -202,12 +202,12 @@ Each setting has a `default` (used if neither env nor config file sets it) and a
 
 ## Drills
 
-1. Open [pyproject.toml:253-268](pyproject.toml#L253-L268). For each banned module-level import, find one place in the codebase where it is imported inside a function. Confirm the `# noqa: PLC0415` comment is present.
+1. Open [pyproject.toml:253-268](../../pyproject.toml#L253-L268). For each banned module-level import, find one place in the codebase where it is imported inside a function. Confirm the `# noqa: PLC0415` comment is present.
 
 2. Grep for `from pretalx.submission.models import` across the codebase. Does any import a class that is not exported in `src/pretalx/submission/models/__init__.py`? If so, is that intentional or an oversight?
 
-3. Read [src/pretalx/celery_app.py:18](src/pretalx/celery_app.py#L18). What does `app.autodiscover_tasks()` actually do? Trace how it finds `src/pretalx/mail/tasks.py`.
+3. Read [src/pretalx/celery_app.py:18](../../src/pretalx/celery_app.py#L18). What does `app.autodiscover_tasks()` actually do? Trace how it finds `src/pretalx/mail/tasks.py`.
 
-4. Find the `DJANGO_SETTINGS_MODULE` in [pyproject.toml:143](pyproject.toml#L143). Read [src/pretalx/common/settings/test_settings.py](src/pretalx/common/settings/test_settings.py). What does it override compared to the production settings? Does it use SQLite?
+4. Find the `DJANGO_SETTINGS_MODULE` in [pyproject.toml:143](../../pyproject.toml#L143). Read [src/pretalx/common/settings/test_settings.py](../../src/pretalx/common/settings/test_settings.py). What does it override compared to the production settings? Does it use SQLite?
 
 5. Add a print statement at the module level of `src/pretalx/mail/tasks.py` (temporarily). Run `python -m pretalx shell`. Does the print fire immediately, or only when you use the tasks module? Remove the print before committing.

@@ -16,7 +16,7 @@ All commands **inferred** (read from justfile/CI, not executed here — see [ver
 
 ## Configuration model
 
-Not env-var-first: pretalx reads an **INI config file** ([pretalx.example.cfg](../../../src/pretalx.example.cfg)) via `build_config()` ([settings.py L21](../../../src/pretalx/settings.py#L21)), sections like `[site]`, `[database]`, `[celery]`, `[filesystem]`, plus `[plugin:…]` sections passed through to plugins ([settings.py L107-L109](../../../src/pretalx/settings.py#L107-L109)). Transferable point: self-hosted software often prefers config files (ops-editable, commentable) over 12-factor env vars; know both and why.
+Not env-var-first: pretalx reads an **INI config file** (upstream ships `src/pretalx.example.cfg`; this snapshot keeps only its `.license` sidecar, so read the section names from `common/settings/config.py:9-21` instead) via `build_config()` ([settings.py L21](../../../src/pretalx/settings.py#L21)), sections like `[site]`, `[database]`, `[celery]`, `[filesystem]`, plus `[plugin:…]` sections passed through to plugins ([settings.py L107-L109](../../../src/pretalx/settings.py#L107-L109)). Transferable point: self-hosted software often prefers config files (ops-editable, commentable) over 12-factor env vars; know both and why.
 
 Key behavioral switch: **no Celery broker configured ⇒ `CELERY_TASK_ALWAYS_EAGER = True`** ([settings.py L187-L194](../../../src/pretalx/settings.py#L187-L194)) — tasks run synchronously in-process. Dev/test "works without a worker" *because of this*, which also means dev hides every async race the curriculum warns about. Senior habit: know which mode you're in before debugging anything async.
 
@@ -32,7 +32,7 @@ Database: SQLite by default (file under the data dir), Postgres via config ([set
 | **Browser — Vue islands** | schedule widget + schedule editor, built by Vite to static assets, embedded (also on *third-party* sites — the widget) | same-origin: widget endpoints are CORS-open by design ([middleware L111-L115](../../../src/pretalx/common/middleware/event.py#L111-L115)) |
 | **Static HTML export** | the entire public agenda baked to files ([agenda/html_export.py](../../../src/pretalx/agenda/html_export.py)) | any server at all — the ultimate read boundary |
 
-Environment variables at a high level: standard Django ones (`DJANGO_SETTINGS_MODULE`), `PRETALX_CONFIG_FILE` for config location (*investigate exact name in [common/settings/config.py](../../../src/pretalx/common/settings/config.py)*), CI sets DB settings via config files ([src/tests/ci_postgres.cfg](../../../src/tests/ci_postgres.cfg), [ci_sqlite.cfg](../../../src/tests/ci_sqlite.cfg)). Never commit secrets; the example cfg documents shape, not values.
+Environment variables at a high level: standard Django ones (`DJANGO_SETTINGS_MODULE`) and `PRETALX_CONFIG_FILE` — confirmed at [common/settings/config.py L81-L89](../../../src/pretalx/common/settings/config.py#L81-L89): if set, that single file is read (and must exist — `Path.open` raises otherwise); if unset, `/etc/pretalx/pretalx.cfg`, `~/.pretalx.cfg` and `./pretalx.cfg` are layered silently. CI points it at `src/tests/ci_${{ matrix.database }}.cfg` ([tests.yml L95](../../../.github/workflows/tests.yml#L95)); those `.cfg` files are not present in this snapshot (only `ci_postgres.cfg.license` survives), so the DB settings CI uses cannot be read here. Never commit secrets; the example cfg documents shape, not values.
 
 ## Interview angle
 

@@ -76,7 +76,7 @@ Plugins can connect to this signal and raise `SubmissionError` to veto the trans
 
 **State machine validation:** Some transitions are structurally impossible. The `SubmissionStates.accepted_states` property (on the enum value via `nonmember`) lists valid preceding states. If a submission is already `ACCEPTED`, attempting to accept it again is either a no-op or an error — the domain function defines this.
 
-**Access code validation:** `redeem_access_code` in [src/pretalx/submission/domain/access_code.py](src/pretalx/submission/domain/access_code.py) checks that the code exists, is not expired, has remaining uses, and belongs to the current event. These checks require DB reads — they can't happen in the serializer.
+**Access code validation:** `redeem_access_code` in [src/pretalx/submission/domain/access_code.py](../../src/pretalx/submission/domain/access_code.py) checks that the code exists, is not expired, has remaining uses, and belongs to the current event. These checks require DB reads — they can't happen in the serializer.
 
 ---
 

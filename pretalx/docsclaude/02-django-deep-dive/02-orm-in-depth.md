@@ -95,7 +95,7 @@ class AllSubmissionManager(models.Manager.from_queryset(SubmissionQuerySet)):
     pass
 ```
 
-`Submission.objects` excludes DRAFTs. `Submission.all_objects` does not.
+`Submission.objects` excludes DRAFTs. `Submission.all_objects` does not. Both are mounted through `ScopedManager` (`submission.py:209-210`), so **both are event-scoped** — `all_objects` widens the *state* filter, not the tenant filter.
 
 This is a deliberate design: drafts are work-in-progress submissions that have not been officially submitted. They should not appear in list views, review dashboards, or public pages. But some operations (viewing your own draft, the CfP wizard continuing a draft) need to access them.
 
@@ -110,7 +110,7 @@ The pattern prevents a common bug: forgetting to filter out drafts in a new view
 `django-scopes` provides `ScopedManager`, which adds an automatic filter based on the current scope:
 
 ```python
-# from src/pretalx/common/models/mixins.py:251-252
+# from src/pretalx/common/models/mixins.py:244-252
 class PretalxModel(...):
     objects = ScopedManager(event="event")
 ```
@@ -218,7 +218,7 @@ talks.update(is_visible=True)
 
 `QuerySet.update()` is a single `UPDATE` SQL statement. Instance `.save()` is one `UPDATE` per instance. For a queryset of 100 objects, this is 100x the database traffic.
 
-Pretalx uses `.update()` in [src/pretalx/schedule/domain/release.py:60-65](src/pretalx/schedule/domain/release.py#L60-L65):
+Pretalx uses `.update()` in [src/pretalx/schedule/domain/release.py:60-65](../../src/pretalx/schedule/domain/release.py#L60-L65):
 
 ```python
 schedule.talks.all().update(is_visible=False)
@@ -257,8 +257,8 @@ Caveats:
 
 2. Find a view in `src/pretalx/agenda/views/` that calls `submissions.all()` or `talks.all()`. Identify whether it uses `select_related` or `prefetch_related`. If it doesn't, is that an N+1 bug?
 
-3. Read [src/pretalx/schedule/domain/release.py:60-71](src/pretalx/schedule/domain/release.py#L60-L71). Count how many SQL queries are executed. (Answer: 3 — two `UPDATE`s and one `bulk_create`.)
+3. Read [src/pretalx/schedule/domain/release.py:60-71](../../src/pretalx/schedule/domain/release.py#L60-L71). Count how many SQL queries are executed. (Answer: 3 — two `UPDATE`s and one `bulk_create`.)
 
 4. In the Django shell, use `django.db.connection.queries` to count queries for loading an event's submission list. Enable `DEBUG = True` first.
 
-5. Find the `ScopedManager` usage in `Submission` and verify in the shell: inside a `scope(event=event)`, `Submission.objects.all()` and `Submission.all_objects.all()` return different results if there are submissions for multiple events.
+5. Find the `ScopedManager` usage in `Submission` (`submission.py:209-210`) and verify in the shell: inside a `scope(event=event)`, `Submission.objects.all()` and `Submission.all_objects.all()` differ **only by that event's drafts** — neither returns another event's rows. **Check:** create one draft and one submitted proposal in event A plus one in event B; inside `scope(event=A)` expect counts 1 and 2; outside any scope both raise `ScopeError`.

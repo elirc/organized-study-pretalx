@@ -86,7 +86,7 @@ Predict: does `clean_deadline` run? Does validation pass?
 
 ## Exercise 4: Signal Receiver Isolation
 
-**Task:** Read [src/pretalx/submission/signals.py](src/pretalx/submission/signals.py) and then:
+**Task:** Read [src/pretalx/submission/signals.py](../../src/pretalx/submission/signals.py) and then:
 
 1. List all signals defined in the submission app.
 2. For `submission_state_change`, find all receivers connected to it using grep.

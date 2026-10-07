@@ -84,7 +84,7 @@ Three things happen here:
 
 ## URL Routing
 
-Pretalx's URL configuration lives in [src/pretalx/urls.py](src/pretalx/urls.py):
+Pretalx's URL configuration lives in [src/pretalx/urls.py](../../src/pretalx/urls.py):
 
 ```python
 # from src/pretalx/urls.py:24-38
@@ -224,6 +224,6 @@ This is a genuine quality-of-life improvement for views with many context variab
 
 3. Find one view in `src/pretalx/orga/` that uses the `@context` decorator. Identify what template context variable it provides and where it is used in the template.
 
-4. Write the minimal fake request needed to test `EventPermissionMiddleware._select_locale` in isolation. Read [src/tests/utils.py:34-48](src/tests/utils.py#L34-L48) for inspiration.
+4. Write the minimal fake request needed to test `EventPermissionMiddleware._select_locale` in isolation. Read [src/tests/utils.py:34-48](../../src/tests/utils.py#L34-L48) for inspiration.
 
 5. Find the `get_context_data` pattern in `src/pretalx/common/views/generic.py`. Compare it to the `@context` decorator approach. When would you prefer one over the other?

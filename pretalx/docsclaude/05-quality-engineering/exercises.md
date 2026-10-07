@@ -6,7 +6,7 @@
 
 **Goal:** Write a complete test suite for `set_submission_state`.
 
-The function is in [src/pretalx/submission/domain/submission.py](src/pretalx/submission/domain/submission.py). Write tests that cover:
+The function is in [src/pretalx/submission/domain/submission.py](../../src/pretalx/submission/domain/submission.py). Write tests that cover:
 
 1. A valid transition (SUBMITTED → ACCEPTED) succeeds
 2. An invalid transition produces the correct error behavior (check what the function actually does — does it raise, or return None?)
@@ -78,7 +78,7 @@ Compare the two counts. If the `?expand=speakers` count is 1 + N (N=number of su
 
 **Goal:** Practice the security checklist on a real endpoint.
 
-Pick any ViewSet from [src/pretalx/api/views/](src/pretalx/api/views/). Apply the PR security checklist from [05-security-checklist.md](05-security-checklist.md):
+Pick any ViewSet from [src/pretalx/api/views/](../../src/pretalx/api/views/). Apply the PR security checklist from [05-security-checklist.md](05-security-checklist.md):
 
 - Does it have `permission_classes`?
 - Does the serializer use `fields` (not just model defaults)?

@@ -12,7 +12,7 @@ These are not enforced by a linter or a test — they're maintained by conventio
 ## `transaction.atomic()`: Atomicity Guarantee
 
 ```python
-# from src/pretalx/submission/domain/submission.py:148-155
+# from src/pretalx/submission/domain/submission.py:138-156 (docstring elided)
 def submit_draft(submission, *, user, invite_addresses=()):
     with transaction.atomic():
         set_submission_state(submission, SubmissionStates.SUBMITTED, person=user)
@@ -26,11 +26,13 @@ def submit_draft(submission, *, user, invite_addresses=()):
 
 `submit_draft` does four things inside `atomic()`:
 1. Changes the state to SUBMITTED
-2. Redeems the access code (decrements its `remaining_uses`)
+2. Redeems the access code — `redeem_access_code` (`src/pretalx/submission/domain/access_code.py:16-20`) *increments* `redeemed` with an `F("redeemed") + 1` UPDATE, so concurrent redemptions cannot lose an increment; there is no `remaining_uses` column (remaining capacity is derived as `maximum_uses - redeemed`, `submission/models/access_code.py:101,113-115`)
 3. Writes the audit log entry
-4. Creates submission invitations for additional speakers
+4. Creates submission invitations for additional speakers (`apply_invite_addresses`, `submission.py:171-190`)
 
-If any of these fail, the entire group rolls back. The access code is not decremented if the state change fails. The audit log entry is not written if the invitation creation fails.
+If any of these raise, the database writes roll back together: the redemption counter is not bumped if the state change fails, and the `.create` log row is not kept if the invitation insert fails.
+
+> **Senior-review finding — the invitation mail escapes the transaction.** `send_invitation` (`src/pretalx/submission/domain/invitation.py:29-40`) inserts the invitation row and then calls `send_transient`, which enqueues the Celery task immediately via `apply_async` (`src/pretalx/mail/domain/send.py:125-127`) — *not* through `transaction.on_commit`. Called from inside `submit_draft`'s `atomic()` block, that means a co-speaker invitation can be on the broker before the transaction commits. If a later invitation in the same loop raises (or the commit itself fails), the rows roll back but the already-queued mail still goes out, pointing at an invitation URL that does not exist. Contrast `queue_initial_mails` (`submission.py:159-168`) and `_schedule_file_cleanup` (`common/models/mixins.py:180-184`), which both defer with `on_commit`. **Check:** test settings run Celery eagerly (`src/pretalx/common/settings/test_settings.py:66`), so write a test that patches `task_send_transient.apply_async`, makes the second `send_invitation` call raise, and asserts whether the first mail was enqueued (it is, per the code as written).
 
 `queue_initial_mails` is outside the `atomic()` block intentionally — it uses `transaction.on_commit()` internally. More on this below.
 
@@ -60,7 +62,7 @@ def queue_initial_mails(submission, *, person):
 ## `FileCleanupMixin`: The Same Pattern for Files
 
 ```python
-# from src/pretalx/common/models/mixins.py:179-184
+# from src/pretalx/common/models/mixins.py:173-184
 def _schedule_file_cleanup(self, *, field, path):
     kwargs = {...}
     transaction.on_commit(

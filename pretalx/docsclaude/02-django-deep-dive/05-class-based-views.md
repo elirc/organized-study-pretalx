@@ -171,7 +171,7 @@ The downside: the MRO for a deeply-mixed CBV is non-obvious. When `save()` is ca
 
 2. Print `SubmissionDetailView.__mro__` in the shell. Identify the order in which `get_context_data` would be resolved across all the base classes.
 
-3. Write a unit test for one view using `make_request` and `make_view` from [src/tests/utils.py](src/tests/utils.py). Call `view.get(request)` and verify the response status code.
+3. Write a unit test for one view using `make_request` and `make_view` from [src/tests/utils.py](../../src/tests/utils.py). Call `view.get(request)` and verify the response status code.
 
 4. Find where `FormSignalMixin` is used. Identify: what signal does it use? Write a test receiver that injects a simple form. Does the injected form's `save()` get called?
 

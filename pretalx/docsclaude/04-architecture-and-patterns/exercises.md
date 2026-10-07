@@ -104,7 +104,7 @@ You do not need to implement it fully — a well-structured pseudocode or annota
 
 **Goal:** Understand what factory functions guarantee.
 
-Read `create_submission` in [src/pretalx/submission/domain/submission.py:36-103](src/pretalx/submission/domain/submission.py#L36-L103).
+Read `create_submission` in [src/pretalx/submission/domain/submission.py:36-103](../../src/pretalx/submission/domain/submission.py#L36-L103).
 
 Answer:
 1. What happens if the submission has state DRAFT? (Look at which signal calls are skipped.)

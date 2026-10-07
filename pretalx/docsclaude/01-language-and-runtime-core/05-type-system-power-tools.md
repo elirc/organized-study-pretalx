@@ -142,7 +142,7 @@ lambda current, total: progress_callback(self, current, total)
 partial(progress_callback, self)
 ```
 
-`partial` is also used in `transaction.on_commit` in [src/pretalx/common/models/mixins.py:180-184](src/pretalx/common/models/mixins.py#L180-L184):
+`partial` is also used in `transaction.on_commit` in [src/pretalx/common/models/mixins.py:180-184](../../src/pretalx/common/models/mixins.py#L180-L184):
 
 ```python
 # from src/pretalx/common/models/mixins.py:180-184
@@ -162,14 +162,19 @@ transaction.on_commit(
 Python's `typing.NamedTuple` creates immutable, attribute-accessible tuples:
 
 ```python
-# from src/pretalx/schedule/domain/changes.py:14-17
-from typing import NamedTuple
+# from src/pretalx/schedule/domain/changes.py:179-191 (inside the schedule-diff function)
+class Slot(NamedTuple):
+    submission: object
+    room: object
+    local_start: object
 
-class MovedTalk(NamedTuple):
-    ...
+old_slots = {
+    Slot(slot.submission, slot.room, slot.local_start): slot
+    for slot in schedule.previous_schedule.scheduled_talks
+}
 ```
 
-(The exact `NamedTuple` usage here is in the changes module.)
+pretalx defines `Slot` *inside* the function and uses instances as **dict keys**: two slots are "the same placement" exactly when the `(submission, room, local_start)` triple is equal, which is what tuple hashing/equality gives for free. The diff then becomes set arithmetic (`old_slot_set - new_slot_set`, lines 193-196). That is the hashability argument below, made concrete.
 
 `NamedTuple` is better than returning bare tuples when:
 - The tuple has 3+ elements (positional access becomes confusing)
@@ -253,12 +258,12 @@ The key distinction from Django models:
 
 ## Drills
 
-1. Read [src/pretalx/submission/enums.py:20-31](src/pretalx/submission/enums.py#L20-L31). Add `POSTPONED = "postponed", _("postponed")` to `SubmissionStates` in a local branch. What else must you update to avoid a `KeyError` in `set_submission_state`?
+1. Read [src/pretalx/submission/enums.py:20-31](../../src/pretalx/submission/enums.py#L20-L31). Add `POSTPONED = "postponed", _("postponed")` to `SubmissionStates` in a local branch. What else must you update to avoid a `KeyError` in `set_submission_state`?
 
 2. In the Django shell, verify: `SubmissionStates.accepted_states` returns a tuple; `list(SubmissionStates)` does not include it. Confirm `SubmissionStates("accepted")` returns the `ACCEPTED` member.
 
-3. Read [src/pretalx/common/models/transaction.py](src/pretalx/common/models/transaction.py). Write a shell script that uses `rolledback_transaction()` to preview what would happen if you accepted a submission, without actually saving the state change.
+3. Read [src/pretalx/common/models/transaction.py](../../src/pretalx/common/models/transaction.py). Write a shell script that uses `rolledback_transaction()` to preview what would happen if you accepted a submission, without actually saving the state change.
 
 4. Find every `functools.partial` usage in the codebase. For each, identify what argument is being pre-applied and why it cannot be passed directly at the call site.
 
-5. Read [src/pretalx/submission/domain/submission.py:560-601](src/pretalx/submission/domain/submission.py#L560-L601). Rewrite `_collect_content_fields` as a function that returns a list instead of a generator. What behavior changes? (Hint: consider what happens if an exception is raised mid-iteration.)
+5. Read [src/pretalx/submission/domain/submission.py:560-601](../../src/pretalx/submission/domain/submission.py#L560-L601). Rewrite `_collect_content_fields` as a function that returns a list instead of a generator. What behavior changes? (Hint: consider what happens if an exception is raised mid-iteration.)

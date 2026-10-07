@@ -40,7 +40,7 @@ Django also supports ASGI (async views, async middleware) but pretalx does not u
 
 The way pretalx handles long-running work is not async/await — it is Celery tasks dispatched to a background worker process.
 
-The Celery app is configured in [src/pretalx/celery_app.py](src/pretalx/celery_app.py):
+The Celery app is configured in [src/pretalx/celery_app.py](../../src/pretalx/celery_app.py):
 
 ```python
 # from src/pretalx/celery_app.py:17-19
@@ -75,7 +75,7 @@ Three things to notice:
 
 ## Celery Task Design: Retry Logic
 
-The mail sending tasks in [src/pretalx/mail/tasks.py](src/pretalx/mail/tasks.py) show production-grade Celery task design:
+The mail sending tasks in [src/pretalx/mail/tasks.py](../../src/pretalx/mail/tasks.py) show production-grade Celery task design:
 
 ```python
 # from src/pretalx/mail/tasks.py:27-55
@@ -121,7 +121,7 @@ def task_send_draft(self, queued_mail_id):
 
 ## Thread Safety in Django Views
 
-Django's ORM is not thread-safe in the sense that a single connection cannot be shared across threads. Django manages connections per-thread; each thread gets its own connection from the pool. This is handled transparently by Django — you do not need to manage connections manually.
+Django's ORM is not thread-safe in the sense that a single connection cannot be shared across threads. Django manages connections per-thread: each thread opens its own connection (there is no pool configured here) and keeps it open between requests for `CONN_MAX_AGE` seconds — 120 on PostgreSQL, 0 on SQLite (`src/pretalx/settings.py:207`). This is handled transparently by Django — you do not need to manage connections manually.
 
 What is not thread-safe: shared module-level state. Pretalx avoids mutable module-level globals almost entirely. The one area to watch is `@cached_property` on request objects or per-instance state — Django creates a new view instance per request, so this is fine, but test code that reuses view instances can be surprised.
 
@@ -165,7 +165,7 @@ with transaction.atomic():
     set_submission_state(submission, "accepted", person=user)
 ```
 
-Pretalx does not always do this — the current `set_submission_state` function in [src/pretalx/submission/domain/submission.py:193-261](src/pretalx/submission/domain/submission.py#L193-L261) does not acquire a `select_for_update` lock. For a conference management system with low concurrent state changes, this is an acceptable risk. At high volume, it would be a bug.
+Pretalx does not always do this — the current `set_submission_state` function in [src/pretalx/submission/domain/submission.py:193-261](../../src/pretalx/submission/domain/submission.py#L193-L261) does not acquire a `select_for_update` lock. For a conference management system with low concurrent state changes, this is an acceptable risk. At high volume, it would be a bug.
 
 ---
 
@@ -187,12 +187,12 @@ Pretalx does not always do this — the current `set_submission_state` function 
 
 ## Drills
 
-1. Read [src/pretalx/mail/tasks.py:58-86](src/pretalx/mail/tasks.py#L58-L86). Trace what happens if the broker is unavailable at the moment `task_send_draft.apply_async()` is called in `send_draft`. Which exception is raised? Where is it caught?
+1. Read [src/pretalx/mail/tasks.py:58-86](../../src/pretalx/mail/tasks.py#L58-L86). Trace what happens if the broker is unavailable at the moment `task_send_draft.apply_async()` is called in `send_draft`. Which exception is raised? Where is it caught?
 
 2. Find every `transaction.on_commit` call in the codebase (`grep -r "on_commit" src/pretalx --include="*.py"`). For each one, identify: (a) what task is being enqueued, (b) why it must wait until commit rather than being called immediately.
 
-3. Open [src/pretalx/celery_app.py](src/pretalx/celery_app.py). Read the `send_exception_email` handler. What is `WorkerLostError` and why is it silently skipped?
+3. Open [src/pretalx/celery_app.py](../../src/pretalx/celery_app.py). Read the `send_exception_email` handler. What is `WorkerLostError` and why is it silently skipped?
 
 4. In the Django shell, import `from pretalx.mail.tasks import task_send_draft` and inspect `task_send_draft.name`. Where does this name come from? What happens if two tasks accidentally share the same name?
 
-5. Read the comment in [src/pretalx/mail/tasks.py:89-108](src/pretalx/mail/tasks.py#L89-L108) (`mail_send_task`). This is a backward-compatibility shim for an old task name. What does "in-flight tasks" mean in the context of a deploy? Why can't you just remove the old name immediately?
+5. Read the comment in [src/pretalx/mail/tasks.py:89-108](../../src/pretalx/mail/tasks.py#L89-L108) (`mail_send_task`). This is a backward-compatibility shim for an old task name. What does "in-flight tasks" mean in the context of a deploy? Why can't you just remove the old name immediately?

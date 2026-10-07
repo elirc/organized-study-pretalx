@@ -6,7 +6,7 @@ This file reflects on `docsclaude/` itself, then briefly compares it to `doc/ups
 
 ## Self-Assessment: What This Curriculum Does Well
 
-- **Accurate code anchors.** Every claim cites a real file and line number, verified by reading the actual source.
+- **Mostly accurate code anchors.** Claims cite real files and line numbers. A later review pass (2026-10) still found and fixed real drift: an invented `MovedTalk` NamedTuple (the real one is `Slot`, `schedule/domain/changes.py:179`), a repeated belief that `Submission.all_objects` bypasses the event scope (it is a `ScopedManager` too — `submission/models/submission.py:210`), `nonmember` attributed to Django instead of the stdlib, an access-code "`remaining_uses` decrement" that is really an `F("redeemed") + 1` increment, and every repo link being written root-relative so none resolved from inside `docsclaude/`. Treat line ranges as "verified at time of writing" and re-check before quoting them in a review.
 - **Honest about fragility.** The race condition in `set_submission_state`, the blunt reviewer API block, the plaintext token storage — these are documented, not papered over.
 - **Architecture before features.** The layering module (04-01) establishes the four-layer model before the practice tracks ask learners to extend it.
 - **Security as a first-class concern.** Multi-tenancy enforcement and IDOR prevention are explained in terms of specific lines of code, not vague principles.

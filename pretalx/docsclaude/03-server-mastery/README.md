@@ -11,7 +11,7 @@ After this module, you can explain: how a request reaches Django from the networ
 | [01-runtimes-explained.md](01-runtimes-explained.md) | WSGI, gunicorn workers, Celery worker processes, and the production topology |
 | [02-http-handlers.md](02-http-handlers.md) | DRF ViewSets, the request lifecycle for API calls, error boundary |
 | [03-databases-and-data-layer.md](03-databases-and-data-layer.md) | Indexes, query plans, transactions, connection management |
-| [04-api-internals.md](04-api-internals.md) | DRF serializers, versioning, field expansion, pagination |
+| 04-api-internals.md *(planned — not written; serializer/versioning material lives in `02-http-handlers.md` and `src/pretalx/api/`)* | DRF serializers, versioning, field expansion, pagination |
 | [05-auth-and-multi-tenancy.md](05-auth-and-multi-tenancy.md) | Token auth, session auth, `rules` permissions, event scoping, IDOR prevention |
 | [exercises.md](exercises.md) | Runtime identification, auth traces, query counting |
 

@@ -264,21 +264,27 @@ The two systems share the `User` model but nothing else. A session cookie cannot
 - Calling `scopes_disabled()` in a view to "make the code simpler." This bypasses the entire multi-tenant guarantee. Only use it for middleware, admin, and management commands.
 - Forgetting that `token.events.all()` performs a query unless prefetched. The authentication class prefetches events for exactly this reason.
 - Writing a custom view that bypasses DRF's `permission_classes`. Any view that does its own queryset filtering without going through `ApiPermission` must manually replicate all four permission checks.
-- Using `Submission.objects.get(pk=pk)` in a view instead of `get_object_or_404`. The scoped manager filters by event, but `objects.get(pk=pk)` still returns the object if it exists in any event — wait, no: the scoped manager applies to `Submission.objects`, so `Submission.objects.get(pk=pk)` inside a scoped request will raise `DoesNotExist` if `pk` belongs to another event. This is correct behavior — the scope protects you. But `Submission.all_objects.get(pk=pk)` bypasses the scope.
+- Assuming `Submission.all_objects` bypasses the tenant scope. It does not: both `objects` and `all_objects` are `ScopedManager`s (`src/pretalx/submission/models/submission.py:209-210`), so `.get(pk=pk)` for another event's row raises `DoesNotExist` inside a scoped request either way. What `all_objects` *does* widen is the state filter — it includes DRAFTs, so using it in a list view leaks speakers' unsubmitted work within the same event. The only real scope bypass is `scopes_disabled()`.
 - Checking `request.user.is_authenticated` without also checking event permission. A user can be authenticated but have no team membership for the current event.
 - Writing a predicate that catches all exceptions. Predicates that `except Exception` and return `False` silently swallow bugs, making permission failures look like denied access.
 - Not testing the anonymous user case. Predicates must handle `user.is_anonymous` explicitly; `user.get_permissions_for_event` raises `AttributeError` for anonymous users in some code paths.
 
 ---
 
+### Senior-review finding: the `is_active` check DRF would have done is gone
+
+DRF's stock `TokenAuthentication.authenticate_credentials` rejects tokens whose `user.is_active` is false. pretalx overrides that method (`src/pretalx/api/auth.py:13-25`) to add `.active()`, `select_related` and `prefetch_related` — and the override does not re-add the `is_active` check. `deactivate_user` (`src/pretalx/person/domain/user.py:71-99`) sets `is_active = False` and removes team memberships, but leaves the user's `api_tokens` rows in place. In practice team removal makes `has_perm` fail for event data, so the exposure is narrow; it is still a defense-in-depth regression worth one line in `authenticate_credentials`. Also note `SENSITIVE_KEYS` (`src/pretalx/common/models/mixins.py:21`) is `["password", "secret", "api_key"]` — a log `data` key named `token` would *not* be masked.
+
+**Check:** write a test that creates a token, calls `deactivate_user(user)`, then hits an endpoint with that token using `make_api_request` (`src/tests/utils.py:52-70`). Predict the status code from the code before running it, and say which layer (auth class, `ApiPermission`, or `rules`) produced it.
+
 ## Drills
 
-1. Read [src/pretalx/person/models/auth_token.py:59-63](src/pretalx/person/models/auth_token.py#L59-L63). What does a token with `expires=None` mean? What does `expires` set to yesterday mean? Trace through `UserApiTokenManager.active()`.
+1. Read [src/pretalx/person/models/auth_token.py:59-63](../../src/pretalx/person/models/auth_token.py#L59-L63). What does a token with `expires=None` mean? What does `expires` set to yesterday mean? Trace through `UserApiTokenManager.active()`.
 
 2. In the Django shell, create a `UserApiToken` with `endpoints={}`. What does `token.clean()` raise? Why?
 
-3. Read [src/pretalx/common/middleware/event.py:134-138](src/pretalx/common/middleware/event.py#L134-L138). What happens to a request for `/api/events/` (no event slug)? Is the scope active?
+3. Read [src/pretalx/common/middleware/event.py:134-138](../../src/pretalx/common/middleware/event.py#L134-L138). What happens to a request for `/api/events/` (no event slug)? Is the scope active?
 
-4. Find a `rules.predicate` in [src/pretalx/submission/rules.py](src/pretalx/submission/rules.py) that combines two other predicates with `|`. Write out in plain English what the combined predicate allows.
+4. Find a `rules.predicate` in [src/pretalx/submission/rules.py](../../src/pretalx/submission/rules.py) that combines two other predicates with `|`. Write out in plain English what the combined predicate allows.
 
 5. Make an API request with a token that has event access to event A, but request data for event B. What HTTP status do you get? Which line in `ApiPermission` produces it?

@@ -213,12 +213,12 @@ This matters when you see code like `{submission}` (building a set of model inst
 
 ## Drills
 
-1. Open [src/pretalx/common/models/mixins.py:36-89](src/pretalx/common/models/mixins.py#L36-L89). Find every argument that defaults to `None` instead of a mutable default. Confirm each one checks `if data is None` before using it.
+1. Open [src/pretalx/common/models/mixins.py:36-89](../../src/pretalx/common/models/mixins.py#L36-L89). Find every argument that defaults to `None` instead of a mutable default. Confirm each one checks `if data is None` before using it.
 
 2. In the Django shell (`python -m pretalx shell`), create two `Submission` instances with the same pk from two separate queries. Confirm they are `==` but not `is`. Put them in a set and confirm the set has size 1.
 
-3. Find a `@cached_property` in [src/pretalx/common/models/log.py](src/pretalx/common/models/log.py). Trace what happens if the underlying data changes after first access. Is there anywhere in the codebase that clears this cache?
+3. Find a `@cached_property` in [src/pretalx/common/models/log.py](../../src/pretalx/common/models/log.py). Trace what happens if the underlying data changes after first access. Is there anywhere in the codebase that clears this cache?
 
-4. Read [src/pretalx/submission/domain/submission.py:163-168](src/pretalx/submission/domain/submission.py#L163-L168). If `queue_initial_mails` is called in a loop for multiple submissions, does the lambda capture the right `submission` each time? Why or why not?
+4. Read [src/pretalx/submission/domain/submission.py:163-168](../../src/pretalx/submission/domain/submission.py#L163-L168). If `queue_initial_mails` is called in a loop for multiple submissions, does the lambda capture the right `submission` each time? Why or why not?
 
 5. Run `python -c "x = 256; y = 256; print(x is y)"` and `python -c "x = 257; y = 257; print(x is y)"`. Explain the difference.

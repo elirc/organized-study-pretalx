@@ -12,7 +12,7 @@ Pretalx rarely uses `Model(**kwargs)` directly in business code. Instead, factor
 
 **Recognition:** Any domain function named `create_*` or `make_*` is a factory function. Call the factory, never the constructor directly.
 
-**Example:** [src/pretalx/submission/domain/submission.py:36-103](src/pretalx/submission/domain/submission.py#L36-L103) — `create_submission` takes a pre-constructed `Submission` instance (to allow callers to set fields) and applies all side effects.
+**Example:** [src/pretalx/submission/domain/submission.py:36-103](../../src/pretalx/submission/domain/submission.py#L36-L103) — `create_submission` takes a pre-constructed `Submission` instance (to allow callers to set fields) and applies all side effects.
 
 This is a variant of the factory pattern: the object is built first, then the factory finalizes it. The rationale is that the domain function can't know all field values (they may depend on user input via forms/serializers), so it accepts a partially-built instance.
 
@@ -165,14 +165,17 @@ Each signal is defined once, sent by the core, and received by zero or more plug
 Every model that belongs to an event uses `ScopedManager`:
 
 ```python
-# The pattern throughout the codebase
+# src/pretalx/common/models/mixins.py:252 — inherited by every PretalxModel
 objects = ScopedManager(event="event")
-all_objects = models.Manager()
+
+# src/pretalx/submission/models/submission.py:209-210 — the two-manager variant
+objects = ScopedManager(event="event", _manager_class=SubmissionManager)       # excludes DRAFT
+all_objects = ScopedManager(event="event", _manager_class=AllSubmissionManager)  # includes DRAFT
 ```
 
-`ScopedManager(event="event")` wraps the default manager so all queries are automatically filtered by the current scope's event. `all_objects` provides unscoped access for code that genuinely needs cross-event data.
+`ScopedManager(event="event")` makes every query require an active `scope(event=...)` and filters by it; querying outside a scope raises `ScopeError`. Only two models define `all_objects` (`Submission`, and `Question` at `question.py:289`), and in both cases it is *also* scoped — it widens a visibility filter (drafts; inactive and reviewer-targeted questions, `question.py:59-66`), never the tenant boundary.
 
-The presence of both managers is a signal: `all_objects` is for exceptional use (admin, middleware, cross-event reporting). If you find yourself using `all_objects` in a view or domain function, verify it's intentional.
+Cross-event access goes through `with scopes_disabled():` instead (middleware, management commands, Celery tasks). That context manager — not `all_objects` — is the thing to treat as exceptional in review.
 
 ---
 

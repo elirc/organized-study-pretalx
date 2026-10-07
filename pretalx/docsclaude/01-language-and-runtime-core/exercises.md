@@ -29,7 +29,7 @@ What does each `print` output?
 - Score 1: Wrong prediction, understands after seeing the output.
 - Score 0: Couldn't reason about it even after seeing the output.
 
-**Connection to pretalx:** Find where [src/pretalx/common/models/mixins.py:40](src/pretalx/common/models/mixins.py#L40) uses `data=None` instead of `data={}`. This is why.
+**Connection to pretalx:** Find where [src/pretalx/common/models/mixins.py:40](../../src/pretalx/common/models/mixins.py#L40) uses `data=None` instead of `data={}`. This is why.
 
 ---
 
@@ -88,7 +88,7 @@ What is the output?
 - Score 2: Gets the sequence right but unclear about when `del b.value` is valid.
 - Score 1: Expected all three to print `computing for ...`.
 
-**Connection to pretalx:** Read [src/pretalx/schedule/domain/release.py:80-83](src/pretalx/schedule/domain/release.py#L80-L83) to see this exact pattern used to invalidate stale schedule references.
+**Connection to pretalx:** Read [src/pretalx/schedule/domain/release.py:80-83](../../src/pretalx/schedule/domain/release.py#L80-L83) to see this exact pattern used to invalidate stale schedule references.
 
 ---
 
@@ -217,7 +217,7 @@ What is the output of each `print`?
 - Score 2: Correct on the TypeError but can't explain the mechanism.
 - Score 1: Expected all three to work.
 
-**Connection to pretalx:** All domain functions use this pattern. Read `create_submission`, `set_submission_state`, `add_speaker` in [src/pretalx/submission/domain/submission.py](src/pretalx/submission/domain/submission.py).
+**Connection to pretalx:** All domain functions use this pattern. Read `create_submission`, `set_submission_state`, `add_speaker` in [src/pretalx/submission/domain/submission.py](../../src/pretalx/submission/domain/submission.py).
 
 ---
 

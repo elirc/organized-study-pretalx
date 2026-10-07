@@ -8,7 +8,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 1: Trace the Scope
 
-**File:** [src/pretalx/common/middleware/event.py](src/pretalx/common/middleware/event.py)
+**File:** [src/pretalx/common/middleware/event.py](../../src/pretalx/common/middleware/event.py)
 
 1. What is the first thing `__call__` does with the request?
 2. Under what conditions does `scope(event=event)` activate?
@@ -20,7 +20,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 2: The `GenerateCode` Mixin
 
-**File:** [src/pretalx/common/models/mixins.py](src/pretalx/common/models/mixins.py) — find `GenerateCode`
+**File:** [src/pretalx/common/models/mixins.py](../../src/pretalx/common/models/mixins.py) — find `GenerateCode`
 
 1. What algorithm does it use to generate a code?
 2. How does it guarantee uniqueness?
@@ -32,7 +32,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 3: The Signal Veto
 
-**File:** [src/pretalx/submission/domain/submission.py](src/pretalx/submission/domain/submission.py) — find `create_submission`
+**File:** [src/pretalx/submission/domain/submission.py](../../src/pretalx/submission/domain/submission.py) — find `create_submission`
 
 1. Which signal is sent for the veto check?
 2. Why is `send_robust` used instead of `send`?
@@ -44,7 +44,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 4: The Token Permission Model
 
-**File:** [src/pretalx/person/models/auth_token.py](src/pretalx/person/models/auth_token.py)
+**File:** [src/pretalx/person/models/auth_token.py](../../src/pretalx/person/models/auth_token.py)
 
 1. What does `endpoints` store? Give a concrete example of its structure.
 2. How does `has_endpoint_permission` map HTTP methods to permission strings?
@@ -56,7 +56,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 5: Pagination Contract
 
-**File:** [src/pretalx/api/pagination.py](src/pretalx/api/pagination.py)
+**File:** [src/pretalx/api/pagination.py](../../src/pretalx/api/pagination.py)
 
 1. What is the default `page_size`?
 2. What is the maximum `page_size` a client can request?
@@ -68,7 +68,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 6: The CfP Wizard Step
 
-**File:** [src/pretalx/cfp/flow/flow.py](src/pretalx/cfp/flow/flow.py)
+**File:** [src/pretalx/cfp/flow/flow.py](../../src/pretalx/cfp/flow/flow.py)
 
 1. How is the step order maintained? (Not alphabetically, not by an integer field — trace the linked-list structure.)
 2. What does `is_applicable` return for a step that belongs to a disabled feature?
@@ -80,7 +80,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 7: The `ActivityLog` Model
 
-**File:** [src/pretalx/common/models/log.py](src/pretalx/common/models/log.py)
+**File:** [src/pretalx/common/models/log.py](../../src/pretalx/common/models/log.py)
 
 1. What fields does `ActivityLog` have?
 2. How is the "content_object" (the object being logged) stored? (Hint: look at `content_type` and `object_id`.)
@@ -104,7 +104,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 9: The Deferred Import Pattern
 
-**File:** [src/pretalx/common/models/mixins.py](src/pretalx/common/models/mixins.py) — look for `# noqa: PLC0415` comments
+**File:** [src/pretalx/common/models/mixins.py](../../src/pretalx/common/models/mixins.py) — look for `# noqa: PLC0415` comments
 
 1. What module is being deferred in `log_action`?
 2. Why is this import deferred (inside the function) instead of at the top of the file?
@@ -116,7 +116,7 @@ For each kata: read the file(s), answer the questions without running the code, 
 
 ## Kata 10: The Schedule Release Transaction
 
-**File:** [src/pretalx/schedule/domain/release.py](src/pretalx/schedule/domain/release.py)
+**File:** [src/pretalx/schedule/domain/release.py](../../src/pretalx/schedule/domain/release.py)
 
 1. List every SQL operation inside the `transaction.atomic()` block.
 2. Which operation is the most likely to fail? Why?

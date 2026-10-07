@@ -206,7 +206,7 @@ def is_cfp_open(user, obj):
 
 ## Drills
 
-1. In [src/pretalx/submission/enums.py:19-24](src/pretalx/submission/enums.py#L19-L24), `accepted_states` is used as `nonmember((...))`). In the Django shell, confirm that `"accepted" in SubmissionStates.accepted_states` evaluates to `True`. Now try `SubmissionStates("accepted_states")` — what error do you get?
+1. In [src/pretalx/submission/enums.py:20-21](../../src/pretalx/submission/enums.py#L20-L21), `accepted_states` is used as `nonmember((...))`). In the Django shell, confirm that `"accepted" in SubmissionStates.accepted_states` evaluates to `True`. Now try `SubmissionStates("accepted_states")` — what error do you get?
 
 2. Find three domain functions in `src/pretalx/submission/domain/` that use `*` to make all arguments keyword-only. For each, identify: what happens if a caller passes arguments positionally?
 

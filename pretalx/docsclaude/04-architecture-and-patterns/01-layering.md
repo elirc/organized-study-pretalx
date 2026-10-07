@@ -55,7 +55,7 @@ Domain functions:
 - Schedule Celery tasks (via `transaction.on_commit`)
 - Write to the audit log
 
-**Example:** `create_submission` in [src/pretalx/submission/domain/submission.py:36-103](src/pretalx/submission/domain/submission.py#L36-L103) does all of: saving the submission, firing state-change signals, adding speakers, writing the audit log entry, scheduling initial emails. None of this logic exists in the model or the view — it's centralized in the domain function.
+**Example:** `create_submission` in [src/pretalx/submission/domain/submission.py:36-103](../../src/pretalx/submission/domain/submission.py#L36-L103) does all of: saving the submission, firing state-change signals, adding speakers, writing the audit log entry, scheduling initial emails. None of this logic exists in the model or the view — it's centralized in the domain function.
 
 **Why centralize it?** If the submission creation logic were in the view, any other code that creates submissions (API, management command, test fixture) would have to duplicate it. By putting it in the domain layer, all callers get the same behavior.
 

@@ -8,11 +8,11 @@ For each ticket: read the relevant code before writing any, write a failing test
 
 ## Ticket 1 — Easy: Add Token `last_used` Update
 
-**Context:** `UserApiToken` has a `last_used` field (see [src/pretalx/person/models/auth_token.py:83](src/pretalx/person/models/auth_token.py#L83)) but it is never updated.
+**Context:** `UserApiToken` has a `last_used` field (see [src/pretalx/person/models/auth_token.py:83](../../src/pretalx/person/models/auth_token.py#L83)) but it is never updated.
 
 **Task:** Update `last_used` whenever a token is successfully authenticated.
 
-**Where to make the change:** `UserTokenAuthentication.authenticate_credentials` in [src/pretalx/api/auth.py](src/pretalx/api/auth.py).
+**Where to make the change:** `UserTokenAuthentication.authenticate_credentials` in [src/pretalx/api/auth.py](../../src/pretalx/api/auth.py).
 
 **Constraints:**
 - Use `update_fields` to avoid updating other fields

@@ -164,11 +164,11 @@ The permission check here is a hard permission check independent of the ViewSet'
 
 ## Drills
 
-1. Read [src/pretalx/api/permissions.py](src/pretalx/api/permissions.py). What happens if `request.auth` is `None` (unauthenticated request)? Does it still check object-level permissions?
+1. Read [src/pretalx/api/permissions.py](../../src/pretalx/api/permissions.py). What happens if `request.auth` is `None` (unauthenticated request)? Does it still check object-level permissions?
 
 2. Trace an API request for `GET /api/events/{event}/submissions/?expand=speakers`. What permission checks run? Where does the `expand` expansion happen?
 
-3. Read `perform_update` in [src/pretalx/api/views/mixins.py:59-69](src/pretalx/api/views/mixins.py#L59-L69). What happens to the audit log if the update fails (serializer raises `ValidationError`)? Is `log_action` called?
+3. Read `perform_update` in [src/pretalx/api/views/mixins.py:59-69](../../src/pretalx/api/views/mixins.py#L59-L69). What happens to the audit log if the update fails (serializer raises `ValidationError`)? Is `log_action` called?
 
 4. Find a ViewSet that has a custom `permission_map`. What actions does it differentiate from the default?
 

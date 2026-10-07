@@ -35,6 +35,10 @@ Image processing / file cleanup fail into logs only; no reconciliation sweeps ex
 ### R6 — Hand-maintained security allowlists (confirmed shape)
 `UNAUTHENTICATED_ORGA_URLS` ([middleware L29-L38](../../../src/pretalx/common/middleware/event.py#L29-L38)) and the CORS-exempt set ([L111-L115](../../../src/pretalx/common/middleware/event.py#L111-L115)) are correct today; they drift by nature. **Fix**: pin with tests that enumerate them ([ticket J11](../06-contribution-practice/01-good-first-tickets.md)) — cheap executable contracts.
 
+### R7 — Transient mail enqueued inside a caller's transaction (confirmed by code reading; not reproduced)
+`send_draft` is explicit that dispatch must happen *after* the atomic block ([send.py L83-L87](../../../src/pretalx/mail/domain/send.py#L83-L87): "Do not move this back inside the transaction"). `send_transient` has no such guard — it calls `task_send_transient.apply_async` immediately ([send.py L124-L127](../../../src/pretalx/mail/domain/send.py#L124-L127)). One of its callers is `send_invitation` ([submission/domain/invitation.py L29-L40](../../../src/pretalx/submission/domain/invitation.py#L29-L40)), reached from `apply_invite_addresses`, which `submit_draft` runs **inside** `transaction.atomic()` ([submission.py L149-L154](../../../src/pretalx/submission/domain/submission.py#L149-L154)). So a co-speaker invitation is on the broker before the commit; if a later address in the same loop raises, the invitation rows roll back but the first mail still goes out with a link to a non-existent invitation. Under `CELERY_TASK_ALWAYS_EAGER` (tests: [test_settings.py L66](../../../src/pretalx/common/settings/test_settings.py#L66); dev without a broker: [settings.py L187-L194](../../../src/pretalx/settings.py#L187-L194)) the send is synchronous, so the window is invisible locally.
+**Fix**: wrap the `apply_async` in `send_transient` with `transaction.on_commit` (it is already fire-and-forget, so callers lose nothing), mirroring `queue_initial_mails` ([submission.py L159-L168](../../../src/pretalx/submission/domain/submission.py#L159-L168)). **Test strategy**: patch `task_send_transient.apply_async`, call `submit_draft` with two invite addresses where the second `send_invitation` raises, assert zero enqueues. **Blast radius**: tiny — one call site in `send_transient`; the only behavior change is that transient mail inside a rolled-back transaction is no longer sent.
+
 ## What I'd change owning this for 3 months
 
 Month 1 — *make invariants mechanical*: R1 constraints + tests; R6 pin tests; query-count tests on the three hottest views. Month 2 — *reduce hidden coupling*: R3 invalidation method; signal-timing logs (R4); publish the side-effect table ([04-side-effects](04-side-effects-async-and-reliability.md)) into contributor docs. Month 3 — *pay the biggest product-debt with leverage*: an orphaned-file sweep (R5) and finish the models→domain migration for the one app where shims still dominate (measure first: count call sites of model shims vs direct domain calls). Notably **not** on the list: microservices, async Django, rewriting the plugin system — the architecture's boring choices are load-bearing.
@@ -49,6 +53,7 @@ Month 1 — *make invariants mechanical*: R1 constraints + tests; R6 pin tests; 
 | R4 | design cost, confirmed | plugins share transactions |
 | R5 | confirmed | non-mail side effects fail silently |
 | R6 | confirmed shape | security allowlists unpinned by tests |
+| R7 | confirmed by reading | `send_transient` enqueues before the caller's commit |
 
 Full register with likelihood/impact scoring: [09-reference/risk-register.md](../09-reference/risk-register.md).
 

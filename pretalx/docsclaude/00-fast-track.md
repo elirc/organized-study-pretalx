@@ -29,15 +29,15 @@ What you should observe: the submission wizard is a multi-step form. Each step i
 
 Read these files in order:
 
-1. [src/pretalx/submission/enums.py](src/pretalx/submission/enums.py) — `SubmissionStates`. Note the `accepted_states`, `log_actions` non-members. These are class-level constants on the enum, a Django 6 `nonmember` pattern.
+1. [src/pretalx/submission/enums.py](../src/pretalx/submission/enums.py) — `SubmissionStates`. Note the `accepted_states`, `log_actions` non-members. These are class-level constants on the enum via the standard-library `enum.nonmember` (Python 3.11+, imported at `enums.py:4`) — not a Django feature.
 
-2. [src/pretalx/submission/models/submission.py:89-200](src/pretalx/submission/models/submission.py#L89-L200) — The `Submission` model. Count how many fields it has. Note the two managers: `SubmissionManager` (excludes DRAFT) and `AllSubmissionManager`. Ask yourself: why exclude drafts from the default manager?
+2. [src/pretalx/submission/models/submission.py:89-200](../src/pretalx/submission/models/submission.py#L89-L200) — The `Submission` model. Count how many fields it has. Note the two managers: `SubmissionManager` (excludes DRAFT) and `AllSubmissionManager`. Ask yourself: why exclude drafts from the default manager?
 
-3. [src/pretalx/submission/domain/submission.py:36-103](src/pretalx/submission/domain/submission.py#L36-L103) — `create_submission`. Read the docstring. Identify: (a) the signal call, (b) the log call, (c) the Celery task dispatch via `on_commit`.
+3. [src/pretalx/submission/domain/submission.py:36-103](../src/pretalx/submission/domain/submission.py#L36-L103) — `create_submission`. Read the docstring. Identify: (a) the veto signal (lines 71-80, only for non-DRAFT/SUBMITTED initial states) and the notification signal (lines 83-86), (b) the log call (line 95), (c) the Celery dispatch via `on_commit` — which only happens when `send_initial_mails=True` (lines 101-102 → `queue_initial_mails`, lines 159-168). Note there is no `transaction.atomic()` in this function: atomicity is the caller's job (compare `submit_draft`, lines 149-154).
 
-4. [src/pretalx/submission/domain/submission.py:193-261](src/pretalx/submission/domain/submission.py#L193-L261) — `set_submission_state`. This is the state machine. Identify the veto point (signal), the data update, and the post-state notification.
+4. [src/pretalx/submission/domain/submission.py:193-261](../src/pretalx/submission/domain/submission.py#L193-L261) — `set_submission_state`. This is the state machine. Identify the veto point (signal), the data update, and the post-state notification.
 
-5. [src/pretalx/common/models/mixins.py:36-89](src/pretalx/common/models/mixins.py#L36-L89) — `LogMixin.log_action`. This is where every audit log entry is written. Note the sensitive key redaction (line 76–79).
+5. [src/pretalx/common/models/mixins.py:36-89](../src/pretalx/common/models/mixins.py#L36-L89) — `LogMixin.log_action`. This is where every audit log entry is written. Note the sensitive key redaction (lines 77–79) and the two silent early returns: no `pk` (line 50) and a relative `.action` on a model without `log_prefix` (lines 53–57).
 
 Questions to answer before moving on:
 - Why does `set_submission_state` skip the `before_submission_state_change` signal for the initial SUBMITTED transition?
@@ -55,19 +55,19 @@ The primary feature thread is: **speaker submits a talk**.
 Walk through these files in order, reading the docstrings and the function bodies:
 
 **Step 1 — URL routing:**
-[src/pretalx/cfp/urls.py](src/pretalx/cfp/urls.py) — find the URL pattern for the submission wizard.
+[src/pretalx/cfp/urls.py](../src/pretalx/cfp/urls.py) — find the URL pattern for the submission wizard.
 
 **Step 2 — CfP flow (wizard):**
-[src/pretalx/cfp/flow/flow.py:22-80](src/pretalx/cfp/flow/flow.py#L22-L80) — `CfPFlow.__init__`. How are steps assembled? What is `cfp_steps.send_robust` doing?
+[src/pretalx/cfp/flow/flow.py:22-80](../src/pretalx/cfp/flow/flow.py#L22-L80) — `CfPFlow.__init__`. How are steps assembled? What is `cfp_steps.send_robust` doing?
 
 **Step 3 — Domain entry point:**
-[src/pretalx/submission/domain/submission.py:36-103](src/pretalx/submission/domain/submission.py#L36-L103) — `create_submission`. Identify every side effect: slots, tags, speakers, log, image processing, access code redemption, mail queuing.
+[src/pretalx/submission/domain/submission.py:36-103](../src/pretalx/submission/domain/submission.py#L36-L103) — `create_submission`. Identify every side effect: slots, tags, speakers, log, image processing, access code redemption, mail queuing.
 
 **Step 4 — Mail path:**
-[src/pretalx/mail/domain/send.py:53-99](src/pretalx/mail/domain/send.py#L53-L99) — `send_draft`. Read how the SENDING state is set before the Celery task is dispatched. Ask: what happens if the broker is down at that moment?
+[src/pretalx/mail/domain/send.py:53-99](../src/pretalx/mail/domain/send.py#L53-L99) — `send_draft`. Read how the SENDING state is set before the Celery task is dispatched. Ask: what happens if the broker is down at that moment?
 
 **Step 5 — Public read:**
-[src/pretalx/agenda/views/talk.py](src/pretalx/agenda/views/talk.py) — How does the public talk page view check permissions? Does it use the `rules` library or Django's built-in permission system?
+[src/pretalx/agenda/views/talk.py](../src/pretalx/agenda/views/talk.py) — How does the public talk page view check permissions? Does it use the `rules` library or Django's built-in permission system?
 
 After this block, draw a box diagram on paper or a whiteboard: URL → View → Domain function → Model → Celery task → Mail. Add signals at the right points. This diagram is your map for the rest of the curriculum.
 
@@ -79,11 +79,11 @@ After this block, draw a box diagram on paper or a whiteboard: URL → View → 
 
 Read:
 
-1. [src/pretalx/common/middleware/event.py:28-142](src/pretalx/common/middleware/event.py#L28-L142) — `EventPermissionMiddleware.__call__`. Find the line where `scope(event=event)` is set. Everything inside that `with` block runs with a scoped queryset.
+1. [src/pretalx/common/middleware/event.py:28-142](../src/pretalx/common/middleware/event.py#L28-L142) — `EventPermissionMiddleware.__call__`. Find the line where `scope(event=event)` is set. Everything inside that `with` block runs with a scoped queryset.
 
-2. [src/pretalx/common/models/mixins.py:240-256](src/pretalx/common/models/mixins.py#L240-L256) — `PretalxModel`. Note `objects = ScopedManager(event="event")`. This is what makes every `Model.objects.all()` automatically filter by the current scope.
+2. [src/pretalx/common/models/mixins.py:240-256](../src/pretalx/common/models/mixins.py#L240-L256) — `PretalxModel`. Note `objects = ScopedManager(event="event")`. This is what makes every `Model.objects.all()` automatically filter by the current scope.
 
-3. [src/pretalx/submission/models/submission.py:55-62](src/pretalx/submission/models/submission.py#L55-L62) — The two managers. `SubmissionManager` inherits the scoped queryset restriction. `AllSubmissionManager` does not use `ScopedManager` — it returns all rows regardless of scope.
+3. [src/pretalx/submission/models/submission.py:55-61](../src/pretalx/submission/models/submission.py#L55-L61) — The two manager classes, and how they are mounted at lines 209-210: `objects = ScopedManager(event="event", _manager_class=SubmissionManager)` and `all_objects = ScopedManager(event="event", _manager_class=AllSubmissionManager)`. **Both are event-scoped.** The only difference is that `SubmissionManager.get_queryset` excludes `state=DRAFT` (line 57); `all_objects` includes drafts.
 
 4. In your running dev instance: create two events. Submit a talk to each. In the Django shell (`python -m pretalx shell`), run:
    ```python
@@ -98,7 +98,7 @@ Read:
        print(Submission.objects.count())  # All submissions
    ```
 
-Question: What stops a view handler from accidentally querying `Submission.all_objects` when it should use the scoped `Submission.objects`? (Hint: convention and code review, not enforcement. This is a real fragility.)
+Question: What stops a view handler from accidentally querying `Submission.all_objects` when it should use `Submission.objects`? The scope still holds (you cannot see another event's rows), but you *would* surface speakers' unsubmitted drafts. Nothing enforces the choice beyond convention and review. **Check:** `grep -rn "all_objects" src/pretalx --include=*.py` and, for three hits, write one sentence each on why drafts are legitimately needed there.
 
 ---
 
@@ -109,9 +109,9 @@ Question: What stops a view handler from accidentally querying `Submission.all_o
 Find [06-practice-tracks/02-modify-tickets.md](06-practice-tracks/02-modify-tickets.md) and do ticket #1 (Easy). It is small enough to complete in an hour and will force you through the forms → domain → model → test path.
 
 If you get stuck, look at:
-- How similar forms are structured in [src/pretalx/cfp/](src/pretalx/cfp/)
-- How domain functions are tested in [src/tests/submission/](src/tests/submission/)
-- The `make_request` and `make_orga_user` helpers in [src/tests/utils.py](src/tests/utils.py)
+- How similar forms are structured in [src/pretalx/cfp/](../src/pretalx/cfp/)
+- How domain functions are tested in [src/tests/submission/](../src/tests/submission/)
+- The `make_request` and `make_orga_user` helpers in [src/tests/utils.py](../src/tests/utils.py)
 
 Write a test for your change before you ship it. Even if you don't add the test to the repo, the act of writing it will tell you whether you understood what you changed.
 
